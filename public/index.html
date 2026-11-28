@@ -68,7 +68,8 @@ canvas{
 #massitsBanner{
   position:absolute;
   top:18px;
-  left:18px;
+  left:50%;
+  transform:translateX(-50%);
   z-index:12;
   background:#101d2c;
   border:2px solid #62d99a;
@@ -171,18 +172,34 @@ canvas{
 #chatForm{display:flex;gap:5px}
 #chatInput{margin:0;min-width:0}
 #chatForm button{padding:8px}
-#shop{
-  right:12px;
-  bottom:12px;
-  width:190px;
-  pointer-events:auto
+#upgrades{
+  left:12px;
+  top:100px;
+  width:205px;
+  pointer-events:auto;
+  max-height:calc(100vh - 130px);
+  overflow-y:auto
 }
-#shop button{
+#upgrades button{
   width:100%;
   margin-top:6px;
   font-size:12px
 }
 #shopStats{font-size:12px;line-height:1.5}
+#gameActions{
+  position:absolute;
+  right:12px;
+  bottom:12px;
+  width:190px;
+  pointer-events:auto
+}
+#gameActions button{
+  width:100%;
+  margin-top:6px;
+  font-size:12px
+}
+#startupSkinUploadArea{display:none;margin-top:12px;padding:12px;background:#0b1421;border:1px solid #34445c;border-radius:12px}
+#startupSkinUploadArea input{margin:8px 0}
 #mobileControls{
   position:fixed;
   right:12px;
@@ -213,10 +230,11 @@ canvas{
 #deathScreen h1{color:#ff7184}
 .small{font-size:12px;color:#9ca8bb}
 @media(max-width:700px){
-  #massitsBanner{top:10px;left:10px;min-width:145px;padding:9px 12px}
+  #massitsBanner{top:10px;left:50%;transform:translateX(-50%);min-width:145px;padding:9px 12px}
   #massitsAmount{font-size:24px}
   #startupShopButton{top:10px;right:10px;padding:12px 16px;font-size:15px}
-  #shop{width:155px;bottom:165px;max-height:34vh;overflow-y:auto}
+  #upgrades{left:10px;top:92px;width:150px;max-height:42vh;padding:8px}
+  #gameActions{right:10px;bottom:165px;width:145px;max-height:30vh;overflow-y:auto}
   #mobileControls{bottom:10px;right:10px;width:145px;gap:5px}
   #mobileControls button{padding:10px;font-size:11px}
   #chat{width:calc(100vw - 175px);left:10px;bottom:10px}
@@ -282,6 +300,11 @@ canvas{
       <p class="small">Unlock the ability to upload your own PNG, JPG, or GIF player skin.</p>
       <b>Cost: 1,000 Massits</b>
       <button id="startupSkinUnlockButton" type="button">UNLOCK CUSTOM SKIN — 1,000 MASSITS</button>
+      <div id="startupSkinUploadArea">
+        <b>Upload your player image or GIF</b>
+        <input id="startupSkinFile" type="file" accept="image/png,image/jpeg,image/gif">
+        <button id="startupSkinUploadButton" type="button">UPLOAD SKIN</button>
+      </div>
     </div>
     <div id="startupShopStatus"></div>
     <button id="closeStartupShopButton" class="secondary" type="button">CLOSE SHOP</button>
@@ -312,7 +335,7 @@ canvas{
     Absorb smaller circles to gain their mass.<br>
     FIND PLAYER costs 1000 mass.<br>
     Find Player does not damage opponents.<br>
-    Upgrade speed or pellet damage in the shop.<br>
+    Upgrade speed or pellet damage in the left upgrade panel.<br>
     1000 online mass can be cashed out as 1 Massit.<br>
     Offline mode does not earn Massits.
   </div>
@@ -331,15 +354,17 @@ canvas{
     </form>
   </div>
 
-  <div id="shop" class="box">
+  <div id="upgrades" class="box">
     <b>UPGRADES</b>
     <div id="shopStats">Speed: 0<br>Damage: 0</div>
     <button id="speedButton">SPEED — 10,000</button>
     <button id="damageButton">PELLET DAMAGE — 10,000</button>
     <button id="findButton" class="secondary">FIND PLAYER — 1,000</button>
+  </div>
+
+  <div id="gameActions" class="box">
+    <b>GAME ACTIONS</b>
     <button id="cashoutButton" class="secondary">QUIT & CASH OUT</button>
-    <button id="skinButton" class="secondary">CUSTOM SKIN — 1,000 MASSITS</button>
-    <input id="skinFile" type="file" accept="image/png,image/jpeg,image/gif" style="display:none">
     <button id="bountyButton" class="secondary">CREATE BOUNTY</button>
   </div>
 
@@ -461,6 +486,11 @@ async function refreshAccount(){
     authenticated=true;
     massits=Number(account.massits)||0;
     customSkinUnlocked=!!account.skinUnlocked;
+    $("startupSkinUploadArea").style.display=customSkinUnlocked?"block":"none";
+    if(customSkinUnlocked){
+      $("startupSkinUnlockButton").textContent="CUSTOM SKIN UNLOCKED";
+      $("startupSkinUnlockButton").disabled=true;
+    }
     updateMassitsDisplay();
     $("accountStatus").textContent="Logged in • Massits: "+massits.toLocaleString();
     return true;
@@ -551,6 +581,7 @@ $("startupSkinUnlockButton").onclick=async()=>{
     $("startupShopStatus").textContent="Custom skins unlocked! You can upload your image or GIF from the in-game shop.";
     $("startupSkinUnlockButton").textContent="CUSTOM SKIN UNLOCKED";
     $("startupSkinUnlockButton").disabled=true;
+    $("startupSkinUploadArea").style.display="block";
     $("accountStatus").textContent="Logged in • Massits: "+massits.toLocaleString();
   }catch(e){
     $("startupShopStatus").textContent=e.message;
@@ -577,6 +608,9 @@ function startGame(selectedMode){
 
   $("accountScreen").style.display="none";
   $("deathScreen").style.display="none";
+  $("massitsBanner").style.display="none";
+  $("startupShopButton").style.display="none";
+  $("startupShopModal").style.display="none";
   $("hud").style.display="block";
 
   $("chatlog").innerHTML="";
@@ -887,8 +921,16 @@ function findPlayer(){
       notice("You need 1000 mass.");
       return;
     }
+    const target=offlineBots
+      .filter(bot=>bot.mass>0)
+      .sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
+    if(!target){
+      notice("No opponent is available.");
+      return;
+    }
     me.mass-=1000;
-    notice("Find Player used.");
+    findBalls.push({x:me.x,y:me.y,targetId:target.id,owner:me.id,life:900});
+    notice("Find Player launched!");
   }
 }
 
@@ -955,34 +997,26 @@ $("chatForm").addEventListener("submit",e=>{
 });
 
 /* =========================================================
-   CUSTOM SKIN
+   CUSTOM SKIN — MANAGED FROM THE STARTUP SHOP
    ========================================================= */
 
-$("skinButton").onclick=async()=>{
-  if(!authenticated)return;
-
+$("startupSkinUploadButton").onclick=async()=>{
+  if(!authenticated){
+    $("startupShopStatus").textContent="Please log in first.";
+    return;
+  }
   if(!customSkinUnlocked){
-    try{
-      const result=await api("/api/skin/unlock",{});
-      massits=Number(result.massits ?? massits);
-      customSkinUnlocked=true;
-      updateMassitsDisplay();
-      notice("Custom skin unlocked!");
-    }catch(e){
-      notice(e.message);
-      return;
-    }
+    $("startupShopStatus").textContent="Unlock custom skins first.";
+    return;
   }
 
-  $("skinFile").click();
-};
-
-$("skinFile").onchange=async()=>{
-  const file=$("skinFile").files[0];
-  if(!file)return;
-
+  const file=$("startupSkinFile").files[0];
+  if(!file){
+    $("startupShopStatus").textContent="Choose a PNG, JPG, or GIF first.";
+    return;
+  }
   if(file.size>2*1024*1024){
-    notice("Skin must be 2 MB or smaller.");
+    $("startupShopStatus").textContent="Skin must be 2 MB or smaller.";
     return;
   }
 
@@ -995,13 +1029,11 @@ $("skinFile").onchange=async()=>{
       credentials:"include",
       body:form
     });
-
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||"Upload failed");
-
-    notice("Skin uploaded!");
+    $("startupShopStatus").textContent="Skin uploaded successfully!";
   }catch(e){
-    notice(e.message);
+    $("startupShopStatus").textContent=e.message;
   }
 };
 
@@ -1092,6 +1124,8 @@ $("returnButton").onclick=()=>{
   $("hud").style.display="none";
   $("deathScreen").style.display="none";
   $("accountScreen").style.display="flex";
+  $("massitsBanner").style.display="block";
+  $("startupShopButton").style.display="block";
   refreshAccount();
 };
 
@@ -1156,7 +1190,7 @@ function updateOffline(dt){
   }
 
   for(const dot of offlineFood){
-    if(Math.hypot(dot.x-me.x,dot.y-me.y)<radius(me)){
+    if(Math.hypot(dot.x-me.x,dot.y-me.y)<radius(me)+(dot.r||5)){
       me.mass+=100;
       dot.x=random(0,worldSize);
       dot.y=random(0,worldSize);
@@ -1176,14 +1210,14 @@ function updateOffline(dt){
 
     const distance=Math.hypot(bot.x-me.x,bot.y-me.y);
 
-    if(distance<radius(bot)+radius(me)){
-      if(bot.mass>me.mass){
-        showDeath("A bot absorbed you.");
-        return;
-      }else{
-        bot.mass=0;
-        me.mass+=bot.mass;
-      }
+    if(me.mass>bot.mass*1.15 && distance<Math.max(0,radius(me)-radius(bot)*0.25)){
+      const gained=bot.mass;
+      bot.mass=0;
+      me.mass+=gained;
+      notice("You absorbed "+bot.name+"!");
+    }else if(bot.mass>me.mass*1.15 && distance<Math.max(0,radius(bot)-radius(me)*0.25)){
+      showDeath("A bot absorbed you.");
+      return;
     }
   }
 
@@ -1193,6 +1227,17 @@ function updateOffline(dt){
     p.life-=dt;
   }
   pellets=pellets.filter(p=>p.life>0);
+
+  for(const ball of findBalls){
+    const target=offlineBots.find(bot=>bot.id===ball.targetId && bot.mass>0);
+    if(!target){ball.life=0;continue;}
+    const dx=target.x-ball.x,dy=target.y-ball.y;
+    const d=Math.hypot(dx,dy)||1;
+    ball.x+=dx/d*13*dt;
+    ball.y+=dy/d*13*dt;
+    ball.life-=dt;
+  }
+  findBalls=findBalls.filter(ball=>ball.life>0);
 }
 
 /* =========================================================
@@ -1246,6 +1291,18 @@ function drawPellets(){
   }
 }
 
+function drawFindBalls(){
+  for(const ball of findBalls){
+    ctx.beginPath();
+    ctx.arc(ball.x,ball.y,12,0,Math.PI*2);
+    ctx.fillStyle="#facc15";
+    ctx.fill();
+    ctx.lineWidth=3;
+    ctx.strokeStyle="#fff";
+    ctx.stroke();
+  }
+}
+
 function updateCamera(){
   const p=getMe();
   if(!p)return;
@@ -1281,6 +1338,7 @@ function drawWorld(){
 
   drawFood();
   drawPellets();
+  drawFindBalls();
 
   for(const player of players){
     drawCircle(player);
