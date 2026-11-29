@@ -1,4 +1,3 @@
-
 'use strict';
 
 // sup.io account + online game server
@@ -442,33 +441,10 @@ async function handleMessage(ws, raw) {
     p.lastShoot = now;
     if (p.mass <= PELLET_MASS + 100) return;
     p.mass -= PELLET_MASS;
-
-    // Use the exact cursor world-position from the click, not the last
-    // movement packet (which can be up to 40ms old).
-    const aimX = Number.isFinite(Number(message.x))
-      ? clamp(Number(message.x), 0, WORLD_SIZE)
-      : p.targetX;
-    const aimY = Number.isFinite(Number(message.y))
-      ? clamp(Number(message.y), 0, WORLD_SIZE)
-      : p.targetY;
-
-    const dx = aimX - p.x;
-    const dy = aimY - p.y;
+    const dx = p.targetX - p.x;
+    const dy = p.targetY - p.y;
     const d = Math.hypot(dx, dy) || 1;
-
-    pellets.push({
-      id: nextBulletId++,
-      ownerId: p.id,
-      x: p.x + dx / d * (radius(p) + 8),
-      y: p.y + dy / d * (radius(p) + 8),
-      vx: dx / d * PELLET_SPEED,
-      vy: dy / d * PELLET_SPEED,
-      damage: PELLET_DAMAGE + p.damageLevel * 50,
-      life: 90
-    });
-
-    // Immediately broadcast the new pellet instead of waiting for the next tick.
-    sendState();
+    pellets.push({ id: nextBulletId++, ownerId: p.id, x: p.x + dx / d * (radius(p) + 8), y: p.y + dy / d * (radius(p) + 8), vx: dx / d * PELLET_SPEED, vy: dy / d * PELLET_SPEED, damage: PELLET_DAMAGE + p.damageLevel * 50, life: 90 });
     return;
   }
 
@@ -602,7 +578,6 @@ function tick() {
       const d = distance(a, b);
       const radiusA = radius(a);
       const radiusB = radius(b);
-
       // The larger player must be at least 15% bigger and fully cover the smaller circle.
       if (a.mass > b.mass * 1.15 && d + radiusB <= radiusA) {
         a.mass += b.mass;
