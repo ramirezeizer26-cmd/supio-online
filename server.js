@@ -444,7 +444,20 @@ async function handleMessage(ws, raw) {
     const dx = p.targetX - p.x;
     const dy = p.targetY - p.y;
     const d = Math.hypot(dx, dy) || 1;
-    pellets.push({ id: nextBulletId++, ownerId: p.id, x: p.x + dx / d * (radius(p) + 8), y: p.y + dy / d * (radius(p) + 8), vx: dx / d * PELLET_SPEED, vy: dy / d * PELLET_SPEED, damage: PELLET_DAMAGE + p.damageLevel * 50, life: 90 });
+        pellets.push({
+      id: nextBulletId++,
+      ownerId: p.id,
+      x: p.x + dx / d * (radius(p) + 8),
+      y: p.y + dy / d * (radius(p) + 8),
+      vx: dx / d * PELLET_SPEED,
+      vy: dy / d * PELLET_SPEED,
+      damage: PELLET_DAMAGE + p.damageLevel * 50,
+      life: 90
+    });
+
+    // Immediately broadcast the new pellet instead of waiting for the next tick.
+    sendState();
+
     return;
   }
 
