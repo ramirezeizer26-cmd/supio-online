@@ -895,6 +895,43 @@ function shoot(){
   if(mode==="online"){
     if(!connected || !joined)return;
 
+    const p=getMe();
+    if(!p){
+      notice("Player is not ready yet.");
+      return;
+    }
+
+    // Get the cursor position immediately.
+    const target=worldMouse();
+    const dx=target.x-p.x;
+    const dy=target.y-p.y;
+    const d=Math.hypot(dx,dy)||1;
+
+    // Display the pellet immediately without waiting for the server.
+    predictedPellets.push({
+      id:null,
+      x:p.x+dx/d*(Math.sqrt(Math.max(1,Number(p.mass||1))*0.45)+8),
+      y:p.y+dy/d*(Math.sqrt(Math.max(1,Number(p.mass||1))*0.45)+8),
+      vx:dx/d*PELLET_SPEED_LOCAL,
+      vy:dy/d*PELLET_SPEED_LOCAL,
+      life:90
+    });
+
+    // Send the same cursor position to the server.
+    send({
+      type:"shoot",
+      x:target.x,
+      y:target.y
+    });
+
+  }else{
+    offlineShoot();
+  }
+}  if(dead)return;
+
+  if(mode==="online"){
+    if(!connected || !joined)return;
+
     // Predict the pellet locally so it appears on the same frame as the click.
     // The server still decides whether the shot is valid and applies damage.
     const p=getMe();
